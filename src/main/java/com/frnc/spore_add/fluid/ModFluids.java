@@ -46,6 +46,26 @@ import net.minecraftforge.registries.RegistryObject;
  * <p>代价：{@code Entity#isInWater()} 对这三种流体返回 {@code false}，所以依赖该判断的原版 AI
  * （如溺尸）和模组代码不会认为玩家"在水里"。这属于预期行为。
  *
+ * <h2>本 mod 自己的流体标签</h2>
+ * 三种流体各有一个同名标签（{@code spore_add:fluids/coolant} /
+ * {@code liquid_cold} / {@code high_energy_fuel}），每个都同时收<b>静置与流动</b>两个条目——
+ * 与原版 {@code minecraft:water} 同时收 {@code water} 与 {@code flowing_water} 是同一个道理
+ * （流体在注册表里本就是两条，只收静置那条会让"流动中的它"不被认出来）。
+ *
+ * <p>它们<b>只供数据包与其它模组引用</b>，本 mod 自己的代码一条都没用。
+ * 这不是死代码：标签的用途就是给外部一个稳定的引用名，让整合包写
+ * {@code #spore_add:coolant} 而不必写死 {@code spore_add:coolant} 这个具体 id
+ * （于是别的模组加了自己的冷却液时，把它的条目并进同一个标签即可，
+ * 配方与机器都不用改）。
+ *
+ * <p><b>⚠️ 别把这两件事搞混</b>：
+ * <ul>
+ *   <li>往 {@code data/spore_add/tags/fluids/} 里加标签 = 「告诉别人本 mod 的流体叫什么」，
+ *       <b>安全</b>，与视野效果无关；</li>
+ *   <li>把本 mod 的流体系到 {@code minecraft:fluids/water} 里 = 「让它们算作原版的水」，
+ *       <b>会引入原版那两层蓝色视野效果</b>，见上面那一节。</li>
+ * </ul>
+ *
  * @see SporeFluidType 那里是"在流体里看到什么"的具体实现（滤镜 + 雾）
  */
 public final class ModFluids {

@@ -16,6 +16,16 @@
 | 液态寒冷 | 泡在里面**或**身处球形范围内都会失温并叠冻伤（**无上限**）；放下后立刻冻住接触的空气与流体，并向同一半径内逐秒扩散生成冰，**内层蓝冰 / 中层浮冰 / 外层冰**，且范围内的原版冰不会融化。半径默认 8、可在配置里改 |
 | 高能燃料 | 累积 Spore 的「可燃」（每秒 1 级，离开 10 秒后归零） |
 
+**三种流体各自有一个同名标签**（`#spore_add:coolant` / `#spore_add:liquid_cold` /
+`#spore_add:high_energy_fuel`，文件在 `data/spore_add/tags/fluids/`），每个都同时收**静置与流动**
+两个条目。本 mod 自己一条都没用——它们是**给整合包与其它模组引用**的，好让配方/机器写
+`#spore_add:coolant` 而不必写死 `spore_add:coolant`（别人再加自己的冷却液时，
+把条目并进同一个标签即可，配方不用改）。
+
+> ⚠️ 别和另一件事搞混：**这三种流体刻意不进 `minecraft:fluids/water`**。
+> 进了的话原版那两层蓝色视野效果（水雾 + `underwater.png` 遮罩）会盖住本 mod 按流体配色的
+> 滤镜与雾。理由完整写在 `ModFluids` 的类注释里。
+
 **接触岩浆**（`ModFluidInteractions`，走 Forge 的 `FluidInteractionRegistry`）：
 
 | 接触 | 岩浆源 | 流动的岩浆 |
@@ -446,7 +456,7 @@ src/main/resources/
 ├── spore_add.mixins.json             # mixin 配置（通用 20 个 + 客户端 3 个）
 ├── docs/values-and-formulas.md       # 数值与公式说明（随 jar 分发）
 ├── assets/spore_add/                 # 贴图、模型、方块状态、粒子定义、语言文件
-├── data/spore_add/                   # 进度、方块掉落表、受保护方块/真菌食物标签、loot_values 与 raid_blacklist
+├── data/spore_add/                   # 进度、方块掉落表、标签（受保护方块/真菌食物/三种流体）、loot_values 与 raid_blacklist
 ├── data/minecraft/                   # 只放方块标签：两个方块各自的 mineable/pickaxe 与 needs_*_tool
 ├── data/spore/                       # 往 Spore 的真菌阵营标签里加拾荒者
 └── data/create/                      # Create 联动（见上「Create 联动」一节）

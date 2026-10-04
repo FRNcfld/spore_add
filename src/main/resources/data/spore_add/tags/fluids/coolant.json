@@ -1,0 +1,7 @@
+{
+  "replace": false,
+  "values": [
+    "spore_add:coolant",
+    "spore_add:flowing_coolant"
+  ]
+}

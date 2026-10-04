@@ -1,0 +1,7 @@
+{
+  "replace": false,
+  "values": [
+    "spore_add:liquid_cold",
+    "spore_add:flowing_liquid_cold"
+  ]
+}
