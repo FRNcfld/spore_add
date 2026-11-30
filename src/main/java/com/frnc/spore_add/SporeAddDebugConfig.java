@@ -80,7 +80,7 @@ public final class SporeAddDebugConfig {
         /** 灾厄重构体：同化突变、孵化闸门、出壳搬移、心智出资补突变。 */
         WOMB("womb"),
 
-        /** 拾荒者：生成转变、逃跑判据、拾荒评分、交付链、存量上限、死后掉落。 */
+        /** 拾荒者：自然生成、逃跑判据、拾荒评分、交付链、存量上限、死后掉落。 */
         SCAVENGER("scavenger"),
 
         /** 恨意值：击杀取值、越档掷骰、世界减伤、给玩家的增益。 */
@@ -271,7 +271,7 @@ public final class SporeAddDebugConfig {
                     .define("womb", true);
 
             this.scavenger = builder
-                    .comment("拾荒者：生成转变、逃跑判据、拾荒评分、交付链、存量上限、死后掉落。默认开（但受总闸约束）。")
+                    .comment("拾荒者：自然生成、逃跑判据、拾荒评分、交付链、存量上限、死后掉落。默认开（但受总闸约束）。")
                     .define("scavenger", true);
 
             this.hatred = builder

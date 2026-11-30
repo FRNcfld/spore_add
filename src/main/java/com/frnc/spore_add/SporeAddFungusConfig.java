@@ -388,28 +388,38 @@ public final class SporeAddFungusConfig {
     // 拾荒者
     // ------------------------------------------------------------------
     //
-    // 段内顺序：转变 → 存活成长 → 逃跑 → 交付/治疗 → 数量 → 目标优先级。
-    // 与配置里那一段的键顺序一致（那一段刻意不拆子表：键名自带 transform*/flee*/heal* 语义，
+    // 段内顺序：自然生成 → 存活成长 → 逃跑 → 交付/治疗 → 数量 → 目标优先级。
+    // 与配置里那一段的键顺序一致（那一段刻意不拆子表：键名自带 naturalSpawn*/flee*/heal* 语义，
     // 光看名字就能分组，拆表反而多一层要翻）。
 
-    /** 菌染人类生成时转变成拾荒者的概率下限（附近一件掉落物都没有时）。 */
-    public static double scavengerTransformMinChance() {
-        return SCAVENGER.transformMinChance.get();
+    /** 是否让拾荒者参与自然生成。关掉后只剩刷怪蛋与命令能造出它。 */
+    public static boolean scavengerNaturalSpawnEnabled() {
+        return SCAVENGER.naturalSpawnEnabled.get();
     }
 
-    /** 转变概率的上限（附近掉落物多到饱和时）。 */
-    public static double scavengerTransformMaxChance() {
-        return SCAVENGER.transformMaxChance.get();
+    /** 自然生成的权重。生物群系会把它和同类的权重一起归一化。 */
+    public static int scavengerNaturalSpawnWeight() {
+        return SCAVENGER.naturalSpawnWeight.get();
     }
 
-    /** 统计"附近有多少掉落物"时的半径（格）。 */
-    public static double scavengerTransformItemRadius() {
-        return SCAVENGER.transformItemRadius.get();
+    /** 每组自然生成的最少只数。 */
+    public static int scavengerNaturalSpawnMinGroup() {
+        return SCAVENGER.naturalSpawnMinGroup.get();
     }
 
-    /** 掉落物到多少件时转变概率达到上限。 */
-    public static int scavengerTransformItemCountForMax() {
-        return SCAVENGER.transformItemCountForMax.get();
+    /** 每组自然生成的最多只数。低于下限时自动抬到下限，避免非法生成组。 */
+    public static int scavengerNaturalSpawnMaxGroup() {
+        return Math.max(scavengerNaturalSpawnMinGroup(), SCAVENGER.naturalSpawnMaxGroup.get());
+    }
+
+    /**
+     * 蘑菇类生物群系额外加的权重。
+     *
+     * <p>与 Spore 自己的菌染生物生成一致：它在 {@code #forge:is_mushroom} 群系里会给每条生成项再加 20。
+     * 填 0 就关掉这份加成。
+     */
+    public static int scavengerNaturalSpawnMushroomBonus() {
+        return SCAVENGER.naturalSpawnMushroomBonus.get();
     }
 
     /**
@@ -1571,10 +1581,11 @@ public final class SporeAddFungusConfig {
      */
     private static final class Scavenger {
 
-        private final ForgeConfigSpec.DoubleValue transformMinChance;
-        private final ForgeConfigSpec.DoubleValue transformMaxChance;
-        private final ForgeConfigSpec.DoubleValue transformItemRadius;
-        private final ForgeConfigSpec.IntValue transformItemCountForMax;
+        private final ForgeConfigSpec.BooleanValue naturalSpawnEnabled;
+        private final ForgeConfigSpec.IntValue naturalSpawnWeight;
+        private final ForgeConfigSpec.IntValue naturalSpawnMinGroup;
+        private final ForgeConfigSpec.IntValue naturalSpawnMaxGroup;
+        private final ForgeConfigSpec.IntValue naturalSpawnMushroomBonus;
         private final ForgeConfigSpec.DoubleValue lootBonusPerMinute;
         private final ForgeConfigSpec.DoubleValue lootBonusMax;
         private final ForgeConfigSpec.DoubleValue healthPerMinute;
@@ -1644,31 +1655,39 @@ public final class SporeAddFungusConfig {
                             "  · Spore 自己的 Despawning System —— 靠重定向它的黑名单判断；",
                             "  · 原版的「走远就消失」—— 靠覆写 removeWhenFarAway。",
                             "所以它会一直活到你打死它为止，存活成长也就真的能攒满。",
-                            "**数量不会因此无限增长**：转变要同时过两道闸门——",
-                            "  ① 基础概率：附近掉落物 0 件时 10%、32 件时 50%，之间线性插值；",
-                            "  ② 数量系数：max(0, 1 - 现存/上限)，上限默认 20，到上限时概率正好归零。",
-                            "**②才是决定最终只数的那个**——①只影响收敛快慢，改它不会改变最终数量。")
+                            "**自然生成的分布跟随 Spore**：只在 Spore 配置里「菌染生物生成群系」列出的群系出现，",
+                            "并同样服从它的维度黑名单与黑暗/和平判定。",
+                            "**数量不会因此无限增长**：自然生成会检查 maxCount，到上限后不再刷出新的；",
+                            "刷怪蛋与命令生成的个体不受这条限制。")
                     .push("scavenger");
 
-            this.transformMinChance = builder
-                    .comment("菌染人类生成时转变成拾荒者的概率**下限**。0.0 ~ 1.0，默认 0.10（需求写的 10%）。",
-                            "附近一件掉落物都没有时取这个值。")
-                    .defineInRange("transformMinChance", 0.10D, 0.0D, 1.0D);
+            this.naturalSpawnEnabled = builder
+                    .comment("是否让拾荒者参与自然生成。默认开。",
+                            "关掉后它只会通过刷怪蛋或命令出现；已经存在的不会消失。",
+                            "**改动需要重启游戏**：生成项是在世界加载时由生物群系修改器加进去的。")
+                    .define("naturalSpawnEnabled", true);
 
-            this.transformMaxChance = builder
-                    .comment("转变概率的**上限**。0.0 ~ 1.0，默认 0.50（需求写的 50%）。",
-                            "低于下限时会被自动抬到下限，否则曲线会反向。")
-                    .defineInRange("transformMaxChance", 0.50D, 0.0D, 1.0D);
+            this.naturalSpawnWeight = builder
+                    .comment("自然生成的权重。1 ~ 1000，默认 20。",
+                            "原版的刷怪权重是相对值：同一个生物群系里所有怪物按权重分概率。",
+                            "Spore 默认给菌染人类 80，本项 20 大约是它的四分之一。",
+                            "**改动需要重启游戏**（理由同上）。")
+                    .defineInRange("naturalSpawnWeight", 20, 1, 1000);
 
-            this.transformItemRadius = builder
-                    .comment("统计「附近有多少掉落物」时的半径（格）。1.0 ~ 64.0，默认 16.0。",
-                            "它决定拾荒者在什么样的地方更容易出现：刚打完一架、满地战利品的战场。")
-                    .defineInRange("transformItemRadius", 16.0D, 1.0D, 64.0D);
+            this.naturalSpawnMinGroup = builder
+                    .comment("每组自然生成的最少只数。1 ~ 64，默认 1。")
+                    .defineInRange("naturalSpawnMinGroup", 1, 1, 64);
 
-            this.transformItemCountForMax = builder
-                    .comment("掉落物到多少件时转变概率达到上限。1 ~ 512，默认 32。",
-                            "概率在「0 件 → 下限」与「本项件数 → 上限」之间**线性**插值，超过本项就封顶。")
-                    .defineInRange("transformItemCountForMax", 32, 1, 512);
+            this.naturalSpawnMaxGroup = builder
+                    .comment("每组自然生成的最多只数。1 ~ 64，默认 3。",
+                            "低于 naturalSpawnMinGroup 时会被自动抬到它，避免出现非法生成组。")
+                    .defineInRange("naturalSpawnMaxGroup", 3, 1, 64);
+
+            this.naturalSpawnMushroomBonus = builder
+                    .comment("蘑菇类生物群系额外加的权重。0 ~ 1000，默认 20。",
+                            "与 Spore 自己的菌染生物生成一致：它在 #forge:is_mushroom 群系里给每条生成项再加 20。",
+                            "填 0 就关掉这份加成。")
+                    .defineInRange("naturalSpawnMushroomBonus", 20, 0, 1000);
 
             this.lootBonusPerMinute = builder
                     .comment("存活时间换算成拾荒加成的速率：每存活一分钟，收获倍率加多少。0.0 ~ 10.0，默认 0.25。",
@@ -1831,7 +1850,7 @@ public final class SporeAddFungusConfig {
                     .defineInRange("linkProbeRadius", 24.0D, 1.0D, 64.0D);
 
             this.linkMinLinks = builder
-                    .comment("直连数量的**下限**（刚转变时）。0 ~ 32，默认 1。")
+                    .comment("直连数量的**下限**（刚生成时）。0 ~ 32，默认 1。")
                     .defineInRange("linkMinLinks", 1, 0, 32);
 
             this.linkMaxLinks = builder
@@ -1943,7 +1962,7 @@ public final class SporeAddFungusConfig {
                             "**它只统计真的盯上它的生物**（见 fleeAggroMemoryTicks）：",
                             "原版僵尸骷髅这类根本不会把怪物当目标，所以一群僵尸围着它**不会**让它跑——",
                             "这正是「不要光顾着跑」，但也意味着它看起来变勇了。",
-                            "**调大 = 更胆小**。标定参考：刚转变的拾荒者约 15.6 有效生命，",
+                            "**调大 = 更胆小**。标定参考：刚生成的拾荒者约 15.6 有效生命，",
                             "一只僵尸每秒 3 点，预计存活 5.2 秒 → 默认 4.0 下**一只不跑、两只才跑**；",
                             "而靠存活成长养到 40 有效生命的老拾荒者，要每秒十几点才跑得动它。")
                     .defineInRange("fleeSurviveSeconds", 4.0D, 1.0D, 60.0D);
@@ -2050,16 +2069,13 @@ public final class SporeAddFungusConfig {
 
             this.maxCount = builder
                     .comment("世上同时存在的拾荒者**上限**。0 ~ 500，默认 20。",
-                            "**这一项才是决定「最终会有几只」的那个数**——不要去找转化概率：",
-                            "  实际概率 = 基础概率 × max(0, 1 - 现存 / 上限)",
-                            "现存为 0 时概率不打折，到上限时正好降到 0，所以**上限本身就是概率归零点**，",
-                            "数量会朝它收敛。而 transformMinChance / transformMaxChance 那两个数只决定",
-                            "「多快」收敛，不决定「收敛到多少」——把它们调大调小，最终的只数不变。",
-                            "（实际会略微停在略低于上限的地方：拾荒者会被打死，而上限附近招募极慢。）",
-                            "需求：数量上限 + 数量越多转换概率越低。这两件事由同一条公式实现，",
-                            "不必再单独判一次上限，也就不会出现两条规则互相打架。",
-                            "现存数量是增量维护的（实体进出世界时 ±1），不每次遍历世界去数。",
-                            "调小可以限制拾荒者泛滥；调 0 = 完全不再出现（已经存在的不会消失）。")
+                            "**这一项是自然生成的硬闸门**：生成判定会读它，现存达到上限后不再刷出新的。",
+                            "拾荒者不会自己消失，所以没有这道闸门的话只数会一直堆上去。",
+                            "现存数量是增量维护的（实体进出世界时 ±1），不每次遍历世界去数；",
+                            "因此它统计的是**当前加载中的**拾荒者——玩家走远导致区块卸载时计数会跟着降，",
+                            "新到达的区域因此还能继续生成。",
+                            "**刷怪蛋与命令生成不受这条限制**：它是管理员工具，不该被玩法上限挡住。",
+                            "调小可以限制拾荒者泛滥；调 0 = 自然生成完全停止（已经存在的不会消失）。")
                     .defineInRange("maxCount", 20, 0, 500);
 
             this.lootPriority = builder

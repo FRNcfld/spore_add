@@ -7,7 +7,7 @@ plugins {
     // MixinGradle：SpongePowered 官方 Gradle 插件。ForgeGradle 6 的 UserDevExtension
     // 移除了旧的 `mixin {}` 块，没有这个插件，mixin 配置在开发环境不会被注册，
     // 表现为"编译进 jar 但运行时不触发"。
-    // 本 mod 已大量使用 mixin（当前 22 个，清单见 spore_add.mixins.json）。
+    // 本 mod 已大量使用 mixin（当前 24 个，清单见 spore_add.mixins.json）。
     id 'org.spongepowered.mixin' version '0.7-SNAPSHOT'
 }
 

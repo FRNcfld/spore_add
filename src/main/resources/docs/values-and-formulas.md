@@ -151,10 +151,11 @@
 | `womb.hatchExitSearchRadius` | `8.0` | 1.0 ~ 32.0 | 找壳外空位时最多向外找多远（格）。1.0 ~ 32.0，默认 8.0。 |
 | `womb.hatchExitFromDome` | `true` | 开 / 关 | 孵化出的灾厄是否要被送出心智的生物质穹顶（不只是送出重构体本身）。默认开。 |
 | `womb.hatchExitDomeMargin` | `2.0` | 0.0 ~ 16.0 | 送出穹顶时，在穹顶半径之外再留出多少格。0.0 ~ 16.0，默认 2.0。 |
-| `scavenger.transformMinChance` | `0.10` | 0.0 ~ 1.0 | 菌染人类生成时转变成拾荒者的概率**下限**。0.0 ~ 1.0，默认 0.10（需求写的 10%）。 |
-| `scavenger.transformMaxChance` | `0.50` | 0.0 ~ 1.0 | 转变概率的**上限**。0.0 ~ 1.0，默认 0.50（需求写的 50%）。 |
-| `scavenger.transformItemRadius` | `16.0` | 1.0 ~ 64.0 | 统计「附近有多少掉落物」时的半径（格）。1.0 ~ 64.0，默认 16.0。 |
-| `scavenger.transformItemCountForMax` | `32` | 1 ~ 512 | 掉落物到多少件时转变概率达到上限。1 ~ 512，默认 32。 |
+| `scavenger.naturalSpawnEnabled` | `true` | 开 / 关 | 是否参与自然生成。关掉后它只会通过刷怪蛋或命令出现。 |
+| `scavenger.naturalSpawnWeight` | `20` | 1 ~ 1000 | 自然生成的权重。Spore 默认给菌染人类 80，本项 20 约为它的四分之一。 |
+| `scavenger.naturalSpawnMinGroup` | `1` | 1 ~ 64 | 每组自然生成的最少只数。1 ~ 64，默认 1。 |
+| `scavenger.naturalSpawnMaxGroup` | `3` | 1 ~ 64 | 每组自然生成的最多只数。低于下限时自动抬到下限。 |
+| `scavenger.naturalSpawnMushroomBonus` | `20` | 0 ~ 1000 | 蘑菇类生物群系额外加的权重，与 Spore 一致；填 0 关闭。 |
 | `scavenger.lootBonusPerMinute` | `0.25` | 0.0 ~ 10.0 | 存活时间换算成拾荒加成的速率：每存活一分钟，收获倍率加多少。0.0 ~ 10.0，默认 0.25。 |
 | `scavenger.lootBonusMax` | `2.0` | 0.0 ~ 100.0 | 存活加成的上限（不含基础的 1.0）。0.0 ~ 100.0，默认 2.0（即最多 ×3）。 |
 | `scavenger.healthPerMinute` | `6.0` | 0.0 ~ 100.0 | 拾荒者每存活一分钟增加多少最大生命。0.0 ~ 100.0，默认 6.0。 |
@@ -177,7 +178,7 @@
 | `scavenger.linkScanRadius` | `48.0` | 1.0 ~ 128.0 | 直连时从多大范围内挑同伴（格）。1.0 ~ 128.0，默认 48.0。 |
 | `scavenger.linkBreakRadius` | `64.0` | 1.0 ~ 256.0 | 链接对象离我超过多远就算走散、断开（格）。1.0 ~ 256.0，默认 64.0。 |
 | `scavenger.linkProbeRadius` | `24.0` | 1.0 ~ 64.0 | 每个链接对象向我提供一个多大的搜索圆心（格）。1.0 ~ 64.0，默认 24.0。 |
-| `scavenger.linkMinLinks` | `1` | 0 ~ 32 | 直连数量的**下限**（刚转变时）。0 ~ 32，默认 1。 |
+| `scavenger.linkMinLinks` | `1` | 0 ~ 32 | 直连数量的**下限**（刚生成时）。0 ~ 32，默认 1。 |
 | `scavenger.linkMaxLinks` | `3` | 0 ~ 32 | 直连数量的**上限**（活久了之后）。0 ~ 32，默认 3。 |
 | `scavenger.linkRampMinutes` | `10.0` | 0.01 ~ 120.0 | 从下限爬到上限需要存活多少分钟。0.01 ~ 120.0，默认 10.0。 |
 | `scavenger.linkHivemindMinLinks` | `2` | 0 ~ 32 | **经心智**间接链接时的数量下限。0 ~ 32，默认 2。 |
@@ -211,7 +212,7 @@
 | `scavenger.seekAllyThreshold` | `0.8` | 0.1 ~ 1.0 | 存量达到上限的多少比例就算「即将蓄满」、该去找队友了。0.1 ~ 1.0，默认 0.8。 |
 | `scavenger.seekAllyRadius` | `64.0` | 8.0 ~ 256.0 | 专程找接收者时的搜索半径（格）。8.0 ~ 256.0，默认 64.0。 |
 | `scavenger.seekAllyCooldownSeconds` | `30` | 1 ~ 600 | 两次「去找队友」之间的冷却（秒）。1 ~ 600，默认 30。 |
-| `scavenger.maxCount` | `20` | 0 ~ 500 | 世上同时存在的拾荒者**上限**。0 ~ 500，默认 20。 |
+| `scavenger.maxCount` | `20` | 0 ~ 500 | 自然生成的硬上限：当前加载中同时存在的拾荒者达到它后不再刷出新的。0 ~ 500，默认 20。刷怪蛋与命令不受限制。 |
 | `scavenger.lootPriority` | `2` | 0 ~ 20 | 拾荒目标挂在行动目标选择器上的优先级。0 ~ 20，默认 2。 |
 | `scavenger.deathDropItems` | `见下` | 名单 | 它死的时候，身上存的资源按汇率换成哪些物品掉在原地。 |
 | `scavenger.deathDropResourcePerItem` | `20` | 1 ~ 10000 | 多少资源换一个掉落物。1 ~ 10000，默认 20。 |
@@ -559,30 +560,25 @@ Spore 原版的**孵化触发条件是生物质攒够**，而生物质主要来�
 
 ### 4.5 拾荒者
 
-**转变概率**（菌染人类生成时）—— 两道闸门相乘：
+**自然生成**（跟随 Spore 的菌染生物）：
 
-```
-基础概率 = transformMinChance
-         + (transformMaxChance - transformMinChance)
-           × min(附近掉落物件数 / transformItemCountForMax, 1)
-           默认：0.10 → 0.50，32 件封顶
+拾荒者不自己定义「在哪里刷」，而是直接读 Spore 的 `sporeconfig.toml`：
 
-数量系数 = max(0, 1 - 现存拾荒者 / maxCount)
-           默认上限 20
+| 判据 | 来源 | 作用 |
+|---|---|---|
+| 生成群系 | `dimension_parameters`（默认 `minecraft:is_overworld`） | 只有落在其中的群系才收到生成项；id 或标签都行 |
+| 维度黑名单 | `dimension_blacklist` | 命中的群系一律跳过 |
+| 生成条件 | Spore 的 `Infected.checkMonsterInfectedRules` | 和平难度不刷、没有玩家在线不刷、要够黑、还要过原版方块生成规则 |
 
-实际概率 = 基础概率 × 数量系数
-```
+默认权重 `20`、每组 `1~3` 只；在 `#forge:is_mushroom` 群系里再额外加 `20`
+（与 Spore 自己的生成项算法一致）。权重与群组由生物群系修改器在**世界加载时**写进群系表，
+改了要重启游戏；开关与上限每次生成判定都现读。
 
-> **最终会有几只由 `maxCount` 决定，不由基础概率决定。** 数量系数在「现存 = 上限」时正好为 0，
-> 所以只数朝上限收敛；`transformMinChance` / `transformMaxChance` 只影响**多快**收敛到那里——
-> 把它们调大调小，最终只数不变。
->
-> 实际会略微停在**略低于上限**的地方：拾荒者会被打死，而上限附近招募极慢
-> （上限 20、现存 18 时系数只剩 0.1）。所以想让稳定值正好落在 20 附近，
-> 上限可以给得比 20 稍高一点。
+**数量上限**：生成判定会检查 `maxCount`（默认 20）。拾荒者不会自己消失，所以到上限后不再刷出新的。
+它统计的是**当前加载中的**拾荒者（区块卸载会减计数），跨越大片区域后新区域仍能继续生成。
+刷怪蛋与命令生成不经过这道闸门。
 
-**上限本身就是概率归零点**：现存到 `maxCount` 时系数正好是 0，所以不必再单独判一次上限，
-也就不会出现两条规则互相打架。现存数量是增量维护的（实体进出世界时 ±1）。
+> 把上限调小不会让多余的个体消失，只是不再刷新；权重同理，只影响刷新的频率。
 
 **它怎么找战利品**（两个半径分工不同，别混）：
 
@@ -677,7 +673,7 @@ score = w距离 × 距离分
 > 「难度是和平就返回 false」，也就是和平难度下真菌根本不刷。留一只免疫和平的拾荒者
 > 在那种世界里既没有同伙也没有意义。
 >
-> 代价是**它在普通难度下不会自然减员**——数量只由 `maxCount` 与转变概率控制。
+> 代价是**它在普通难度下不会自然减员**——数量只由玩家击杀与 `maxCount` 控制。
 
 **四条随存活时间的成长曲线** —— 都是「线性爬升、各自封顶」，时间基准是那只拾荒者
 **自己维护并存盘**的存活时长（`Scavenger#survivalMinutes()`）：
@@ -773,7 +769,7 @@ score = w距离 × 距离分
 > 所以它们根本不会把拾荒者当目标——只有铁傀儡这类会打怪物的生物、别的模组里"攻击一切"的怪、
 > 以及**打过它的玩家**才会触发。这是「不要光顾着跑」的直接结果，第一次看到别当成 bug。
 >
-> 标定参考：刚转变的拾荒者约 15.6 有效生命，一只僵尸每秒 3 点 → 预计存活 5.2 秒，
+> 标定参考：刚生成的拾荒者约 15.6 有效生命，一只僵尸每秒 3 点 → 预计存活 5.2 秒，
 > 默认 4.0 下**一只不跑、两只才跑**。而靠存活成长养到 40 有效生命的老拾荒者要每秒十几点才跑得动它——
 > 「活得越久越沉得住气」是靠复用同一套硬度估算**免费**得到的，没有第二条成长曲线。
 
@@ -784,7 +780,7 @@ score = w距离 × 距离分
 > （`Infected#awardKillScore` 里也有这一句）——普通真菌靠**打猎**填饱自己。
 > 拾荒者永远不击杀、进化点永远停在 0，所以它是全阵营里唯一一个**只挨饿、没有填饱手段**
 > 的成员：饥饿攒到 Spore 的阈值后会被挂上 `spore:starvation`，每 80 tick（4 秒）造成 1 点通用伤害，
-> 只有 `Infected` 会中招。刚转变时自回血还低（0.5/秒要一分钟后才有），15 点血约 60 秒见底。
+> 只有 `Infected` 会中招。刚生成时自回血还低（0.5/秒要一分钟后才有），15 点血约 60 秒见底。
 >
 > 它本来只有一条活路：保留了 Spore 的 `InfectedConsumeFromRemains`，饥荒时去吃残骸，
 > 而吃残骸给 +1 进化点、`canStarve()` 立刻变 false。现在**捡掉落物也算吃到了**——
@@ -1049,6 +1045,13 @@ score = w距离 × 距离分
 `meaty_icecream`、`fleshy_ribs`、`sausage`、`vigil_eye_soup`、`reforged_biomass_t/w/a`。
 往这个标签里加东西即可扩展。
 
+**流体行为标签** `data/spore_add/tags/fluids/` —— 三种流体各自一个标签：`coolant.json`、
+`liquid_cold.json`、`high_energy_fuel.json`。`FluidContactMixin` 按标签施加接触效果，所以任何流体
+把静置与流动两条都加进对应标签，就能获得同样的接触效果：冷却液 → 细雪冻结 + 封顶冻伤；
+液态寒冷 → 冻结 + 无上限冻伤；高能燃料 → 累积「可燃」。
+标签**只覆盖接触效果**：液态寒冷的范围寒冷/冰扩散、以及接触岩浆的反应，仍只属于本 mod 自己的流体。
+同时属于多个标签时，`liquid_cold` 优先于 `coolant`，`high_energy_fuel` 可叠加。
+
 **冻伤保护方块** `data/spore_add/tags/blocks/frost_proof.json` —— 冰霜武器不会替换这些方块。
 内置 5 项：`nether_portal`、`end_portal`、`end_gateway`、`dragon_egg`、`spore_add:frost_sigh`。
 （硬度为负的方块如基岩、屏障另有一条不靠标签的兜底。）
@@ -1113,7 +1116,7 @@ minecraft:diamond|1|1
 | 改冻伤普遍更强 / 更弱 | `frostbite` 段（四件冰霜武器共用） |
 | 改「烈阳」的减免 | `warmth` 段 |
 | 改可燃 / 爆燃 | `combustion` 段 |
-| 让拾荒者更少见 | `scavenger.maxCount`、`transformMinChance` / `transformMaxChance` |
+| 让拾荒者更少见 | `scavenger.maxCount`、`naturalSpawnWeight`（调小）、`naturalSpawnEnabled`（关掉） |
 | 关掉某个机制 | 找它的 `*Enabled` 开关，或把对应的倍率填 1.0 / 概率填 0 |
 | 查"为什么没触发 / 没生效" | `/spore_add debug <分组> on`，看 `[SporeAdd][分组]` 开头的日志（见第八节） |
 | 给整合包写配方时找锚点 | 用 `spore_add:frost_nova_0`（物品）与 `spore_add:frost_sigh_0`（方块），它们没有任何机制，外观与成品相同 |
@@ -1136,7 +1139,7 @@ minecraft:diamond|1|1
 | `debug.enabled` | `false` | 开关 | **总闸**。关着时下面九个分组一个都不输出，且判定是一次短路。 |
 | `debug.fungus` | `true` | 开关 | 真菌加强：进化加速、猎杀判定、感知范围、抗寒、冰冻伤害倍率。 |
 | `debug.womb` | `true` | 开关 | 灾厄重构体：同化突变、孵化闸门、出壳搬移、心智出资补突变。 |
-| `debug.scavenger` | `true` | 开关 | 拾荒者：生成转变、逃跑判据、拾荒评分、交付链、存量上限、死后掉落。 |
+| `debug.scavenger` | `true` | 开关 | 拾荒者：自然生成、逃跑判据、拾荒评分、交付链、存量上限、死后掉落。 |
 | `debug.hatred` | `true` | 开关 | 恨意值：击杀取值、越档掷骰、世界减伤、给玩家的增益。 |
 | `debug.raid` | `true` | 开关 | 真菌袭击：阶段机、发动条件、竞技之须、波次。 |
 | `debug.hivemind` | `true` | 开关 | 心智存储：收进存储、投放、清扫世界、穹顶漏出。 |

@@ -5,6 +5,7 @@
   "compatibilityLevel": "JAVA_17",
   "refmap": "spore_add.refmap.json",
   "mixins": [
+    "FluidContactMixin",
     "TarIgnitableMixin",
     "IceMeltMixin",
     "FrostbiteAllMobsMixin",

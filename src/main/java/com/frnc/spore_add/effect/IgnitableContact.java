@@ -13,7 +13,8 @@ import net.minecraft.world.entity.LivingEntity;
  *
  * <p>目前有两个可燃源，都调这里，所以两处的行为必然一致：
  * <ul>
- *   <li><b>本 mod 的高能燃料</b>（{@code HighEnergyFuelBlock#entityInside}）；</li>
+ *   <li><b>本 mod 的高能燃料</b>（以及任何加入 {@code #spore_add:high_energy_fuel} 标签的流体，
+ *       经 {@code FluidContactMixin} 的接触回调）；</li>
  *   <li><b>Spore 的焦油池</b>（{@code spore:tar}）——它自己本来就会给可燃，但只给一个固定的
  *       5 秒 1 级 buff、不会累积；由 {@code TarIgnitableMixin} 在它的 {@code entityInside} 返回点
  *       补上这里的调用，焦油因此和高能燃料一样能逐秒累积。</li>

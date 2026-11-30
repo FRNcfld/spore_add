@@ -258,6 +258,26 @@ public final class SporeCompat {
         return SConfig.SERVER.blacklist.get();
     }
 
+    /**
+     * Spore 配置里「菌染生物生成群系」的名单（{@code dimension_parameters}）。
+     *
+     * <p>默认是 {@code minecraft:is_overworld}。每一项既可以是生物群系 id，也可以是标签。
+     * Spore 的菌染生物只在这些群系里自然生成，本 mod 的拾荒者也跟着同一份名单走
+     * （见 {@code scavenger/ScavengerSpawn}）。
+     */
+    public static List<? extends String> infectedSpawnBiomes() {
+        return SConfig.SERVER.dimension_parameters.get();
+    }
+
+    /**
+     * Spore 配置里的「菌染生物维度黑名单」（{@code dimension_blacklist}）。
+     *
+     * <p>命中的群系（id 或标签）一律不生成菌染生物，本 mod 的拾荒者同样跳过。
+     */
+    public static List<? extends String> infectedSpawnDimensionBlacklist() {
+        return SConfig.SERVER.dimension_blacklist.get();
+    }
+
     // ==================================================================
     // CDU：冰霜新星清理真菌方块时用到的那一套
     // ==================================================================

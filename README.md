@@ -18,9 +18,15 @@
 
 **三种流体各自有一个同名标签**（`#spore_add:coolant` / `#spore_add:liquid_cold` /
 `#spore_add:high_energy_fuel`，文件在 `data/spore_add/tags/fluids/`），每个都同时收**静置与流动**
-两个条目。本 mod 自己一条都没用——它们是**给整合包与其它模组引用**的，好让配方/机器写
-`#spore_add:coolant` 而不必写死 `spore_add:coolant`（别人再加自己的冷却液时，
-把条目并进同一个标签即可，配方不用改）。
+两个条目。它们是**行为标签**：上表那三种接触效果由 `FluidContactMixin` 按标签施加，
+所以任何流体（包括别的模组的）只要把静置与流动两条都加进对应标签，就会得到同样的接触效果；
+整合包的配方/机器也可以引用这些标签而不必写死具体 id。
+
+> 标签**只覆盖接触效果**：液态寒冷的范围寒冷与冰扩散仍只属于本 mod 的液态寒冷方块，
+> 接触岩浆的反应也仍按 `FluidType` 注册——加入标签的外部流体不会自动获得这两类机制。
+>
+> 同时属于多个标签时，`liquid_cold` 优先于 `coolant`（取无上限冻伤），
+> `high_energy_fuel` 与前两者独立、可以叠加。
 
 > ⚠️ 别和另一件事搞混：**这三种流体刻意不进 `minecraft:fluids/water`**。
 > 进了的话原版那两层蓝色视野效果（水雾 + `underwater.png` 遮罩）会盖住本 mod 按流体配色的
@@ -421,12 +427,12 @@ grep "\[SporeAdd\]\[RAID\]" logs/latest.log   # 只看真菌袭击
 ## 目录结构
 
 ```
-src/main/java/com/frnc/spore_add/               （122 个类）
+src/main/java/com/frnc/spore_add/               （124 个类）
 ├── SporeAdd.java          # 主入口（@Mod）：登记各注册表、注册三份配置与进度判据
 ├── SporeAddPlayerConfig.java  # 玩家侧配置（spore_add-player-common.toml）
 ├── SporeAddFungusConfig.java  # 真菌侧配置（spore_add-fungus-common.toml）
 ├── SporeAddDebugConfig.java   # 调试检查点配置（spore_add-debug-common.toml，默认全关）
-├── fluid/ (4)             # 三种流体的 FluidType 与静置/流动变体，以及岩浆接触表
+├── fluid/ (5)             # 三种流体的 FluidType 与静置/流动变体、行为标签，以及岩浆接触表
 ├── block/ (7)             # 三种流体方块 + 「冰雪的叹息」方块及其 BlockEntity、方块实体注册表
 ├── item/ (5)              # 三个桶 + 冰霜新星 + 冰雪的叹息 + 本 mod 的创造模式页签
 ├── entity/ (8)            # 两个爆炸的弹体 / 粒子云 / 延时炸弹 / 冲击环 / 蘑菇云 / 爆后残留 / 冰壳，及其注册表
@@ -440,7 +446,7 @@ src/main/java/com/frnc/spore_add/               （122 个类）
 ├── hatred/ (5)            # 恨意值：存档数据、取值表、唯一改值入口、事件、给玩家的增益
 ├── raid/ (3)              # 真菌袭击：阶段机状态、调度中心、维度黑名单读取
 ├── hivemind/ (4)          # 心智存储、穹顶被砸时的漏出，以及清扫世界
-├── scavenger/ (10)         # 拾荒者实体、逃跑/拾荒目标、交付链、生成转变、数量上限
+├── scavenger/ (10)         # 拾荒者实体、逃跑/拾荒目标、交付链、自然生成、数量上限
 ├── fungus/ (11)           # 真菌加强：进化/猎杀/感知/抗寒，以及资源收集、灾厄重构体孵化
 ├── command/ (3)           # /spore_add 命令：唯一根节点 + hatred 与 debug 两棵子树
 ├── compat/ (1)            # Spore 的唯一引用点
@@ -448,15 +454,15 @@ src/main/java/com/frnc/spore_add/               （122 个类）
 ├── world/ (8)             # 世界改写：两个爆炸的落点逻辑、CDU 清真菌、受保护方块名单、区块票、冰雾清理
 ├── client/ (8)            # 客户端：等级缓存与显示、流体滤镜与雾、实体渲染器、客户端入口
 │   └── particle/ (1)      # 客户端：全部粒子的渲染实现（共用一个类，只是参数不同）
-└── mixin/ (23)            # 对应 spore_add.mixins.json 的 package
+└── mixin/ (24)            # 对应 spore_add.mixins.json 的 package
 src/main/resources/
 ├── META-INF/mods.toml                # 模组元数据（modId/版本/作者/依赖）
 ├── META-INF/THIRD-PARTY-NOTICES.txt  # 第三方粒子贴图的署名与 MIT 全文
 ├── pack.mcmeta                       # 资源包描述
-├── spore_add.mixins.json             # mixin 配置（通用 20 个 + 客户端 3 个）
+├── spore_add.mixins.json             # mixin 配置（通用 21 个 + 客户端 3 个）
 ├── docs/values-and-formulas.md       # 数值与公式说明（随 jar 分发）
 ├── assets/spore_add/                 # 贴图、模型、方块状态、粒子定义、语言文件
-├── data/spore_add/                   # 进度、方块掉落表、标签（受保护方块/真菌食物/三种流体）、loot_values 与 raid_blacklist
+├── data/spore_add/                   # 进度、方块掉落表、标签（受保护方块/真菌食物/三种流体）、loot_values、raid_blacklist，以及拾荒者的生物群系修改器
 ├── data/minecraft/                   # 只放方块标签：两个方块各自的 mineable/pickaxe 与 needs_*_tool
 ├── data/spore/                       # 往 Spore 的真菌阵营标签里加拾荒者
 └── data/create/                      # Create 联动（见上「Create 联动」一节）
@@ -525,7 +531,7 @@ src/main/resources/
 - **事件**：`MinecraftForge.EVENT_BUS.register(this)` 已在主类里接好，直接加 `@SubscribeEvent` 方法即可。
 - **检查点**：给某个子系统加调试日志时用 `debug/SporeAddDebug`，不要自己 `LogUtils.getLogger()`——它带统一前缀 `[SporeAdd][分组]`，能单独过滤。**热的调用点（每 tick、每实体、高频委托器）必须先 `if (SporeAddDebug.on(Area.X))` 再打**：变长参数在调用点就求值了，只靠 `log()` 内部那一次判断挡不住参数的开销。判据与写法见那个类的类注释。
 - **配置**：三份 `ForgeConfigSpec`（都是 `COMMON` 类型），分别是 `SporeAddPlayerConfig`（`config/spore_add-player-common.toml`）、`SporeAddFungusConfig`（`config/spore_add-fungus-common.toml`）与 `SporeAddDebugConfig`（`config/spore_add-debug-common.toml`，默认全关的检查点）。**文件名必须显式给**——Forge 默认按 `modId-类型` 拼名，三个 `COMMON` 会撞名并把游戏崩掉。另外 `ConfigValue#get()` 在开发环境里配置未加载时会抛 `IllegalStateException`（生产环境才退回默认值），所以访问器不要在加载期被调到。新增可调项时记住三条：① **取值只放在访问器的方法体里**，不要写成 `static final` 字段（配置的加载时机晚于方块/物品的构造）；② 静态块里 `new` 的顺序、各内部 class 的声明顺序、访问器顺序三者必须一致，它就是 toml 的段落顺序；③ `.comment()` 里不能出现 ASCII 双引号（要写「」），且改完要同步更新 `docs/values-and-formulas.md`。另外注意 `gradle.properties` 被 Gradle 以 ISO-8859-1 读取，中文别放那里（配置的注释写在 Java 源码里，没这个问题）。
-- **mixin**：MixinGradle 管线（含 refmap 与开发环境 `mixin.env.remapRefMap`）已接好，现有 23 个 mixin。新增时把类名登记进 `spore_add.mixins.json` 的 `"mixins"`（通用 20 个）或 `"client"`（仅客户端 3 个）列表——**漏登记的典型症状是"编译进 jar 但运行时不生效"**。客户端专用的混入必须放进 `client` 列表，否则服务端加载到只存在于客户端的类会直接崩。
+- **mixin**：MixinGradle 管线（含 refmap 与开发环境 `mixin.env.remapRefMap`）已接好，现有 24 个 mixin。新增时把类名登记进 `spore_add.mixins.json` 的 `"mixins"`（通用 21 个）或 `"client"`（仅客户端 3 个）列表——**漏登记的典型症状是"编译进 jar 但运行时不生效"**。客户端专用的混入必须放进 `client` 列表，否则服务端加载到只存在于客户端的类会直接崩。
 - **Access Transformer**：需要公开原版私有成员时，在 `build.gradle` 里取消 `accessTransformer = file(...)` 的注释并新建 `src/main/resources/META-INF/accesstransformer.cfg`（保持纯 ASCII）。
 
 ## 许可证

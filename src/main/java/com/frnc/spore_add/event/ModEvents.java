@@ -17,7 +17,6 @@ import com.frnc.spore_add.fungus.HuntPreyGoal;
 import com.frnc.spore_add.network.ModNetwork;
 import com.frnc.spore_add.scavenger.Scavenger;
 import com.frnc.spore_add.scavenger.ScavengerPopulation;
-import com.frnc.spore_add.scavenger.ScavengerSpawn;
 
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.tags.DamageTypeTags;
@@ -298,11 +297,8 @@ public final class ModEvents {
             return;
         }
 
-        // 需求 2：菌染人类生成时按概率转变成拾荒者。
-        // 排定了转变就不要再给这只配目标了——它下一拍就会被换成拾荒者，配了也是白配。
-        if (ScavengerSpawn.scheduleTransform(infected)) {
-            return;
-        }
+        // 不再有「菌染人类按概率转变成拾荒者」这条路径：拾荒者与 Spore 菌染生物走同一套
+        // 自然生成（见 ScavengerSpawn）。所以这里往下只处理剩下的普通真菌。
 
         // 优先级取 3（比 Spore 的玩家/白名单目标低），理由见 HuntPreyGoal 的类注释。
         // 这里不判 huntEnabled：开关交给目标自己的 canUse，于是改配置不需要让实体重新入列

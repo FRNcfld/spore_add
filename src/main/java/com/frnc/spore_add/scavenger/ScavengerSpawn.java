@@ -1,139 +1,191 @@
 package com.frnc.spore_add.scavenger;
 
+import java.util.List;
+
 import com.Harbinger.Spore.Sentities.BaseEntities.Infected;
-import com.Harbinger.Spore.Sentities.BasicInfected.InfectedHuman;
+import com.frnc.spore_add.SporeAdd;
 import com.frnc.spore_add.SporeAddDebugConfig.Area;
 import com.frnc.spore_add.SporeAddFungusConfig;
+import com.frnc.spore_add.compat.SporeCompat;
 import com.frnc.spore_add.debug.SporeAddDebug;
 import com.frnc.spore_add.entity.ModEntities;
-import com.mojang.logging.LogUtils;
+import com.mojang.serialization.Codec;
 
-import net.minecraft.server.level.ServerLevel;
-import net.minecraft.world.effect.MobEffectInstance;
-import net.minecraft.world.entity.item.ItemEntity;
-import net.minecraft.world.phys.AABB;
-import net.minecraft.world.phys.Vec3;
-import org.slf4j.Logger;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Holder;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.tags.TagKey;
+import net.minecraft.util.RandomSource;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.MobCategory;
+import net.minecraft.world.entity.MobSpawnType;
+import net.minecraft.world.entity.SpawnPlacements;
+import net.minecraft.world.level.ServerLevelAccessor;
+import net.minecraft.world.level.biome.Biome;
+import net.minecraft.world.level.biome.MobSpawnSettings;
+import net.minecraft.world.level.levelgen.Heightmap;
+import net.minecraftforge.common.Tags;
+import net.minecraftforge.common.world.BiomeModifier;
+import net.minecraftforge.common.world.ModifiableBiomeInfo;
+import net.minecraftforge.event.entity.SpawnPlacementRegisterEvent;
+import net.minecraftforge.eventbus.api.IEventBus;
+import net.minecraftforge.eventbus.api.SubscribeEvent;
+import net.minecraftforge.fml.common.Mod;
+import net.minecraftforge.registries.DeferredRegister;
+import net.minecraftforge.registries.ForgeRegistries;
+import net.minecraftforge.registries.RegistryObject;
 
 /**
- * 需求 2：菌染人类生成时按概率转变成拾荒者，概率随附近掉落物数量提高。
+ * 拾荒者的自然生成。
  *
- * <h2>概率曲线</h2>
- * <pre>
- *   概率 = minChance + (maxChance - minChance) × min(1, 附近掉落物件数 / itemCountForMax)
- * </pre>
- * 默认就是需求写的 10% ~ 50%：一件战利品都没有时 10%，攒够 32 件时 50%，中间线性。
- * 于是拾荒者天然出现在"刚打完一架、满地掉落物"的战场附近——这既是需求，
- * 也是一条很自然的世界叙事：有东西可捡的地方才有拾荒者。
+ * <h2>生成分布跟随 Spore</h2>
+ * 拾荒者是菌染人类的变体，所以它不自己定义"在哪些群系刷"，而是直接读 Spore 的
+ * {@code sporeconfig.toml}：
+ * <ul>
+ *   <li>{@code dimension_parameters}（「菌染生物生成群系」，默认 {@code minecraft:is_overworld}）——
+ *       只有落在其中的群系才会收到生成项；</li>
+ *   <li>{@code dimension_blacklist}（「菌染生物的维度黑名单」）——在里面的一律跳过。</li>
+ * </ul>
+ * 两项都同时接受生物群系 id 与标签。这样玩家改 Spore 的生成范围时，拾荒者自动跟着走，
+ * 不会出现「菌染人类全刷到别处了，拾荒者还留在主世界」的割裂。
  *
- * <h2>为什么推迟一 tick 再换</h2>
- * 判定挂在 {@code EntityJoinLevelEvent} 上，而那个事件<b>在实体真正入列之前</b>触发，
- * 并且 Forge 明确警告过：此时底层区块可能还没到 {@code FULL} 状态，
- * 直接在处理器里做世界交互（比如再生成一个实体）会造成<b>区块加载死锁</b>。
+ * <p><b>为什么是一个自定义 {@code BiomeModifier}，而不是一个 {@code forge:add_spawns} 的 JSON</b>：
+ * 后者只能写死群系或标签，读不到另一个模组的配置。为了跟随 Spore 的那两份配置，只能自己实现
+ * {@link BiomeModifier} 并在 {@link #modify} 里现取。
  *
- * <p>所以这里只掷骰并<b>排一个下一拍执行的任务</b>，真正的新增/移除放到那时候做。
- * 代价是有一 tick 的窗口里那只菌染人类还活着——玩家完全看不出来，
- * 而换来的是不会因为一次生成就把服务器卡死。
+ * <h2>生成条件复用 Spore 的判定</h2>
+ * 摆放规则（{@link SpawnPlacements}）注册为 {@code ON_GROUND} +
+ * {@code MOTION_BLOCKING_NO_LEAVES}，谓词直接转交 {@link Infected#checkMonsterInfectedRules}——
+ * 那是 Spore 给全部菌染生物用的同一套判据：和平难度不刷、没有玩家在线不刷、要够黑、
+ * 还要过原版的方块生成规则。拾荒者因此与普通菌染人类出现在相同的时间与地点，
+ * 而不是一个"大白天也能在沙漠刷出来的异类"。
  *
- * <p>返回 true 表示"已经排定转变"，调用方据此跳过给这只实体配 AI 目标（它反正要被替换掉）。
+ * <h2>数量上限</h2>
+ * 谓词里还会问 {@link ScavengerPopulation#hasRoom()}：现存达到 {@code scavenger.maxCount}
+ * （默认 20）后不再自然刷出。拾荒者被完全排除在消失之外（见 {@code Scavenger}），
+ * 没有这道闸门就会无限堆积。刷怪蛋与命令生成不经过这里，所以不受上限约束。
+ *
+ * <h2>改配置什么时候生效</h2>
+ * 权重与群组是生物群系修改器在<b>世界加载时</b>写进生物群系表的，改了要重启游戏才会重建；
+ * 而开关与上限在每次生成判定时现读，停用后下一次判定就拦得住。所以
+ * {@code naturalSpawnEnabled} 关掉能立即生效，重新打开则要等重启。
  */
-public final class ScavengerSpawn {
+@Mod.EventBusSubscriber(modid = SporeAdd.MOD_ID, bus = Mod.EventBusSubscriber.Bus.MOD)
+public final class ScavengerSpawn implements BiomeModifier {
 
-    private static final Logger LOGGER = LogUtils.getLogger();
-
-    private ScavengerSpawn() {
-    }
+    /** 注册生物群系修改器的序列化器。由 {@link SporeAdd} 在构造期调用。 */
+    public static final DeferredRegister<Codec<? extends BiomeModifier>> SERIALIZERS =
+            DeferredRegister.create(ForgeRegistries.Keys.BIOME_MODIFIER_SERIALIZERS, SporeAdd.MOD_ID);
 
     /**
-     * 掷一次转变骰；命中就排定替换。
+     * 本修改器的序列化器。
      *
-     * <p><b>只对普通菌染人类生效</b>：{@code Scavenger instanceof InfectedHuman} 为真，
-     * 不显式排除的话拾荒者自己也会被反复"转变成拾荒者"，每次都白换一遍实体。
+     * <p>没有可配字段（群系与权重都在代码/配置里），所以用 {@link Codec#unit}——
+     * 数据包里只需要一行 {@code {"type": "spore_add:scavenger_spawns"}}。
      */
-    public static boolean scheduleTransform(Infected candidate) {
-        if (!(candidate instanceof InfectedHuman human) || human instanceof Scavenger) {
-            return false;
-        }
-        if (!(human.level() instanceof ServerLevel level)) {
-            return false;
-        }
-        // 需求 3：现存拾荒者越多，转换概率越低；到上限时系数正好为 0
-        double base = transformChance(level, human.position());
-        double factor = ScavengerPopulation.transformFactor();
-        double chance = base * factor;
-        // 「一只拾荒者都不出」有两个完全不同的原因，必须分得开：
-        // 系数归零（现存已到上限）与"概率太低、这次没掷中"。
-        // 本方法只在实体生成时跑，不热，所以直接 log()。
-        if (chance <= 0.0D) {
-            SporeAddDebug.log(Area.SCAVENGER, "拾荒者转变：系数为 0（基础概率 {} × 数量系数 {}），不转变",
-                    base, factor);
-            return false;
-        }
-        double roll = human.getRandom().nextDouble();
-        if (roll >= chance) {
-            SporeAddDebug.log(Area.SCAVENGER, "拾荒者转变掷骰：基础 {} × 系数 {} = 概率 {}，掷出 {} → 不转变",
-                    base, factor, chance, roll);
-            return false;
-        }
-        SporeAddDebug.log(Area.SCAVENGER, "拾荒者转变掷骰：基础 {} × 系数 {} = 概率 {}，掷出 {} → 转变",
-                base, factor, chance, roll);
+    public static final RegistryObject<Codec<? extends BiomeModifier>> SERIALIZER =
+            SERIALIZERS.register("scavenger_spawns", () -> Codec.unit(ScavengerSpawn::new));
 
-        // 推到下一拍再动世界，理由见类注释
-        level.getServer().execute(() -> transform(level, human));
-        return true;
+    /** 给 {@link Codec#unit} 与事件总线用；不要手动 new。 */
+    public ScavengerSpawn() {
     }
 
-    /** 把这只菌染人类换成拾荒者。 */
-    private static void transform(ServerLevel level, InfectedHuman human) {
-        // 这一 tick 里它可能已经被别的东西清掉了（同伙的清理、Despawn、玩家击杀……）
-        if (human.isRemoved() || !human.isAlive()) {
+    /** 注册序列化器。必须在模组构造期调用，早于数据包加载。 */
+    public static void register(IEventBus modEventBus) {
+        SERIALIZERS.register(modEventBus);
+    }
+
+    @Override
+    public Codec<? extends BiomeModifier> codec() {
+        return SERIALIZER.get();
+    }
+
+    @Override
+    public void modify(Holder<Biome> biome, Phase phase, ModifiableBiomeInfo.BiomeInfo.Builder builder) {
+        if (phase != Phase.ADD) {
             return;
         }
-        Scavenger scavenger = ModEntities.SCAVENGER.get().create(level);
-        if (scavenger == null) {
-            LOGGER.warn("[SporeAdd] 拾荒者实体创建失败，这只菌染人类不转变");
+        if (!SporeAddFungusConfig.scavengerNaturalSpawnEnabled()) {
+            return;
+        }
+        if (!allowedBySpore(biome)) {
             return;
         }
 
-        // 位置与朝向原样接手
-        scavenger.moveTo(human.getX(), human.getY(), human.getZ(), human.getYRot(), human.getXRot());
-        // 血量也接手：不接的话"把一只快死的菌染人类换成一只有满血的拾荒者"会变成刷血漏洞
-        scavenger.setHealth(Math.min(human.getHealth(), scavenger.getMaxHealth()));
-
-        // 名字、持久化、以及"是否已与心智链接"这三样是玩家/存档能感知到的，必须带过去。
-        // 尤其是 linked：需求 4 的资源交付链第一条就看它，丢了的话它会从"直接给心智"退化成"喂同伙"。
-        scavenger.setCustomName(human.getCustomName());
-        scavenger.setCustomNameVisible(human.isCustomNameVisible());
-        scavenger.setPersistent(human.isPersistenceRequired());
-        scavenger.setLinked(human.getLinked());
-
-        // 身上挂着的效果（冻伤、中毒、同伴给的增益……）一并继承
-        for (MobEffectInstance effect : human.getActiveEffects()) {
-            scavenger.addEffect(new MobEffectInstance(effect));
+        // 与 Spore 的 BiomeModification 一致：蘑菇类群系对每条生成项再加一份权重。
+        int weight = SporeAddFungusConfig.scavengerNaturalSpawnWeight();
+        if (biome.is(Tags.Biomes.IS_MUSHROOM)) {
+            weight += SporeAddFungusConfig.scavengerNaturalSpawnMushroomBonus();
         }
 
-        level.addFreshEntity(scavenger);
-        human.discard();
+        int minGroup = SporeAddFungusConfig.scavengerNaturalSpawnMinGroup();
+        int maxGroup = SporeAddFungusConfig.scavengerNaturalSpawnMaxGroup();
+        builder.getMobSpawnSettings().getSpawner(MobCategory.MONSTER)
+                .add(new MobSpawnSettings.SpawnerData(
+                        ModEntities.SCAVENGER.get(), weight, minGroup, maxGroup));
+
+        // 群系修改器只在世界加载时跑一遍，不热，所以直接打；但仍挂在调试分组下，
+        // 免得默认配置下一次世界加载刷出一百多行。
+        if (SporeAddDebug.on(Area.SCAVENGER)) {
+            SporeAddDebug.log(Area.SCAVENGER, "自然生成：群系 {} 加入拾荒者，权重 {}，每组 {}~{}",
+                    biome.unwrapKey().map(key -> key.location().toString()).orElse("?"),
+                    weight, minGroup, maxGroup);
+        }
     }
 
     /**
-     * 这一次生成转变成拾荒者的概率。
+     * 这个群系是否在 Spore 的生成范围内。
      *
-     * <p>统计范围内的 {@code ItemEntity}——是"掉落物实体"的件数，不是物品总数。
-     * 一组 64 个铁锭算<b>一件</b>掉落物。用件数而不是总数，是因为玩家看到的就是"地上有几堆东西"，
-     * 而且这样也不必为了算概率去遍历每一堆的内容。
+     * <p>顺序照抄 Spore：先看维度黑名单（命中就排除），再看「生成群系」列表。
+     * 列表为空时等同于「哪儿都不刷」——Spore 自己也是这个行为，不额外兜底。
      */
-    private static double transformChance(ServerLevel level, Vec3 pos) {
-        double min = SporeAddFungusConfig.scavengerTransformMinChance();
-        // 上限低于下限时按下限算，否则曲线会反向（配置写反了也不该出现"掉落物越多概率越低"）
-        double max = Math.max(min, SporeAddFungusConfig.scavengerTransformMaxChance());
-        if (max <= min) {
-            return min;
+    private static boolean allowedBySpore(Holder<Biome> biome) {
+        if (matchesAny(biome, SporeCompat.infectedSpawnDimensionBlacklist())) {
+            return false;
         }
+        return matchesAny(biome, SporeCompat.infectedSpawnBiomes());
+    }
 
-        double radius = SporeAddFungusConfig.scavengerTransformItemRadius();
-        int items = level.getEntitiesOfClass(ItemEntity.class, new AABB(pos, pos).inflate(radius)).size();
-        double progress = Math.min(1.0D, items / (double) SporeAddFungusConfig.scavengerTransformItemCountForMax());
-        return min + (max - min) * progress;
+    /** 群系 id 或标签命中列表中的任意一项。写坏的条目跳过，不让一条错配置毁掉整次加载。 */
+    private static boolean matchesAny(Holder<Biome> biome, List<? extends String> entries) {
+        for (String entry : entries) {
+            ResourceLocation id = ResourceLocation.tryParse(entry == null ? "" : entry.trim());
+            if (id == null) {
+                continue;
+            }
+            if (biome.is(id) || biome.is(TagKey.create(Registries.BIOME, id))) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /**
+     * 注册生成摆放规则。只在新实体上生效，所以用 {@code Operation.AND} 与任何已有规则合并
+     * （目前没有）——与 Spore 给自家实体注册时用的是同一个操作。
+     */
+    @SubscribeEvent
+    public static void onRegisterSpawnPlacements(SpawnPlacementRegisterEvent event) {
+        event.register(
+                ModEntities.SCAVENGER.get(),
+                SpawnPlacements.Type.ON_GROUND,
+                Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,
+                ScavengerSpawn::canSpawn,
+                SpawnPlacementRegisterEvent.Operation.AND);
+    }
+
+    /** 自然生成的最后一道闸门：开关、数量上限、以及 Spore 的菌染生物生成判定。 */
+    private static boolean canSpawn(EntityType<Scavenger> type, ServerLevelAccessor level,
+                                    MobSpawnType reason, BlockPos pos, RandomSource random) {
+        if (!SporeAddFungusConfig.scavengerNaturalSpawnEnabled()) {
+            return false;
+        }
+        if (!ScavengerPopulation.hasRoom()) {
+            return false;
+        }
+        // 转交 Spore 的判据：和平难度、是否有玩家在线、是否够黑、原版方块规则都在里面。
+        // 参数类型是 EntityType<? extends Infected>，而 Scavenger 继承自 InfectedHuman → Infected。
+        return Infected.checkMonsterInfectedRules(type, level, reason, pos, random);
     }
 }

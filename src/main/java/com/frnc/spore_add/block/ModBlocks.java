@@ -40,7 +40,9 @@ public final class ModBlocks {
     /**
      * 冷却液。
      *
-     * <p>泡在里面会像细雪一样失温并累积冻伤（封顶 10 层），所以用 {@link CoolantBlock}。
+     * <p>接触效果（像细雪一样失温 + 封顶冻伤）由 {@code FluidContactMixin} 按
+     * {@code #spore_add:coolant} 标签施加，不绑在这个方块类上；{@link CoolantBlock}
+     * 保留下来只为注册与文档。
      */
     public static final RegistryObject<LiquidBlock> COOLANT =
             BLOCKS.register("coolant", () -> new CoolantBlock(ModFluids.COOLANT, waterLikeBlock()));
@@ -56,8 +58,10 @@ public final class ModBlocks {
     /**
      * 高能燃料。
      *
-     * <p>它比其他两种流体多一层交互（生物接触会积累 Spore 的「可燃」），所以用 {@link HighEnergyFuelBlock}
-     * 而不是朴素的 {@link LiquidBlock}；方块属性仍然与另外两种共用 {@link #waterLikeBlock()}。
+     * <p>接触效果（累积 Spore 的「可燃」）由 {@code FluidContactMixin} 按
+     * {@code #spore_add:high_energy_fuel} 标签施加，不绑在这个方块类上；
+     * {@link HighEnergyFuelBlock} 保留下来只为注册与文档。方块属性与另外两种共用
+     * {@link #waterLikeBlock()}。
      */
     public static final RegistryObject<LiquidBlock> HIGH_ENERGY_FUEL =
             BLOCKS.register("high_energy_fuel",

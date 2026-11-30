@@ -216,13 +216,11 @@ public class Scavenger extends InfectedHuman {
      *
      * <p>所以这里直接返回 false，与 Spore 给 {@code Womb} 的处理一致（那个也关掉了这一条）。
      *
-     * <p><b>不必担心数量失控</b>：转变要同时过两道闸门——基础概率（附近掉落物 0 件 10%、
-     * 32 件 50%）与数量系数 {@code max(0, 1 - 现存/上限)}（上限默认 20，到上限时概率正好归零，
-     * 见 {@code ScavengerPopulation}）。所以"不会自己消失"不会变成"满地都是"。
+     * <p><b>不必担心数量失控</b>：自然生成的判定会查 {@code scavenger.maxCount}
+     * （默认 20，见 {@code ScavengerPopulation#hasRoom()}），现存达到上限后不再刷出新的。
+     * 所以"不会自己消失"不会变成"满地都是"。
      *
-     * <p><b>最终会有几只由上限决定，不由基础概率决定</b>：那个系数在现存 = 上限时正好是 0，
-     * 所以数量朝上限收敛；基础概率只影响收敛的快慢。想改"最终几只"就改
-     * {@code scavenger.maxCount}。
+     * <p>想改"最终几只"就改 {@code scavenger.maxCount}；刷怪蛋与命令生成不经过这道闸门。
      *
      * <p><b>和平难度是刻意的例外。</b>{@code Mob#checkDespawn()} 的第一条分支是
      * 「难度为和平 <b>且</b> {@code shouldDespawnInPeaceful()}」→ 直接删掉。

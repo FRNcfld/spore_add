@@ -12,6 +12,7 @@ import com.frnc.spore_add.item.ModCreativeTabs;
 import com.frnc.spore_add.item.ModItems;
 import com.frnc.spore_add.network.ModNetwork;
 import com.frnc.spore_add.particle.ModParticles;
+import com.frnc.spore_add.scavenger.ScavengerSpawn;
 import com.frnc.spore_add.sound.ModSounds;
 import com.mojang.logging.LogUtils;
 
@@ -50,7 +51,7 @@ import org.slf4j.Logger;
  *   <li><b>灾厄重构体</b>（{@code fungus/WombHatch} + {@code mixin/WombRaidMixin}）：
  *       同化突变加速、孵化后送出壳外。</li>
  *   <li><b>拾荒者</b>（{@code scavenger}）：菌染人类的变体，不参战、专职捡掉落物供给同伙，
- *       随存活时长成长，且被完全排除在消失之外。</li>
+ *       随存活时长成长，且被完全排除在消失之外。它随 Spore 的菌染生物一起自然生成。</li>
  *   <li><b>真菌加强</b>（{@code fungus}）：进化加速、攻击一切生物、冰冻伤害倍率、感知范围、抗寒。</li>
  * </ul>
  *
@@ -120,6 +121,8 @@ public class SporeAdd {
         ModBlockEntities.register(modEventBus);
         ModEntities.register(modEventBus);
         ModCreativeTabs.register(modEventBus);
+        // 拾荒者的自然生成：注册生物群系修改器的序列化器（生成摆放规则走 SpawnPlacementRegisterEvent）。
+        ScavengerSpawn.register(modEventBus);
 
         // 注册网络包。必须早于任何一次发包，放构造里最省心。
         ModNetwork.init();

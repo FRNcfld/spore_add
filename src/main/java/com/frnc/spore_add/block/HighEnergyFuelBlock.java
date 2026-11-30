@@ -2,47 +2,23 @@ package com.frnc.spore_add.block;
 
 import java.util.function.Supplier;
 
-import com.frnc.spore_add.effect.IgnitableContact;
-
-import net.minecraft.core.BlockPos;
-import net.minecraft.world.entity.Entity;
-import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.LiquidBlock;
 import net.minecraft.world.level.block.state.BlockBehaviour;
-import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.material.FlowingFluid;
 
 /**
- * 高能燃料的流体方块：生物接触它会逐秒累积可燃等级（需求 1）。
+ * 高能燃料的流体方块。
  *
- * <p>与另外两种流体不同，它不只是液体。三种流体共用同一份方块属性
- * （见 {@code ModBlocks#waterLikeBlock()}），区别只在于这里多覆写了一个回调。
+ * <p><b>接触效果不在这里</b>：生物碰到它时累积「可燃」的行为，现在由 {@code FluidContactMixin}
+ * 在 {@code BlockStateBase#entityInside} 上按 {@code #spore_add:high_energy_fuel} 标签统一施加。
+ * 于是任何加入该标签的流体（包括别的模组的）都会得到同样的行为，而不必继承这个方块类。
  *
- * <h2>为什么是 {@code entityInside}</h2>
- * {@code Entity#checkInsideBlocks()} 会逐格调用所在方块的 {@code entityInside}，这是"接触方块"的原生落点，
- * 不需要自己扫 tick 去扫描实体。副作用是<b>它会按覆盖到的每个流体方块各调一次</b>——涨级、施加 buff、
- * 同步这几件事都交给 {@link IgnitableContact} 统一处理，那里已经做了同 tick 去重。
- *
- * <p>可燃料之外，Spore 的焦油池（{@code spore:tar}）走的是同一个 {@link IgnitableContact}，
- * 所以两个来源的行为完全一致。
+ * <p>本类保留下来只为注册与文档；方块属性与另外两种流体共用 {@code ModBlocks#waterLikeBlock()}。
+ * 标签与具体行为的关系见 {@code ModFluidTags}。
  */
 public class HighEnergyFuelBlock extends LiquidBlock {
 
     public HighEnergyFuelBlock(Supplier<? extends FlowingFluid> fluid, BlockBehaviour.Properties properties) {
         super(fluid, properties);
-    }
-
-    @Override
-    public void entityInside(BlockState state, Level level, BlockPos pos, Entity entity) {
-        super.entityInside(state, level, pos, entity);
-
-        if (level.isClientSide()) {
-            return;
-        }
-        if (!(entity instanceof LivingEntity living)) {
-            return;
-        }
-        IgnitableContact.apply(living);
     }
 }

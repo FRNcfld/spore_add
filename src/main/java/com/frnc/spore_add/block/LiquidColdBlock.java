@@ -3,8 +3,6 @@ package com.frnc.spore_add.block;
 import java.util.function.Supplier;
 
 import com.frnc.spore_add.SporeAddPlayerConfig;
-import com.frnc.spore_add.effect.ColdEffects;
-import com.frnc.spore_add.effect.FrostbiteLevels;
 import com.frnc.spore_add.world.FrostProof;
 import com.frnc.spore_add.world.FrozenChunks;
 
@@ -12,8 +10,6 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.RandomSource;
-import net.minecraft.world.entity.Entity;
-import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
@@ -23,10 +19,12 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.material.FlowingFluid;
 
 /**
- * 液态寒冷的流体方块。它比另外两种流体都忙，身上挂了四件事：
+ * 液态寒冷的流体方块。围绕它一共有四件事，其中<b>接触效果已搬到标签</b>：
  *
  * <ol>
- *   <li><b>泡在里面会失温</b>——和细雪一样，只靠 {@code setIsInPowderSnow(true)}（见 {@code CoolantBlock} 的说明）；</li>
+ *   <li><b>泡在里面会失温</b>——和细雪一样；这条<b>不由本类施加</b>：
+ *       {@code FluidContactMixin} 按 {@code #spore_add:liquid_cold} 标签统一处理，
+ *       所以加入该标签的外部流体也能得到接触冻伤（见 {@code ModFluidTags}）；</li>
  *   <li><b>区域寒冷效果</b>——以每个源头方块为中心、<b>球形</b>范围内的生物持续受到寒冷效果
  *       （细雪式冻结 + 无上限冻伤）。<b>注意它不由本类施加</b>：那必须在实体自己的 tick 里做，
  *       见 {@code ColdEffects} 的类注释与 {@code LiquidColdRangeMixin}；本类只负责把范围的登记
@@ -96,20 +94,6 @@ public class LiquidColdBlock extends LiquidBlock {
         FrozenChunks.mark(level, pos);
         spreadIce(level, pos, random);
         level.scheduleTick(pos, this, TICK_DELAY);
-    }
-
-    @Override
-    public void entityInside(BlockState state, Level level, BlockPos pos, Entity entity) {
-        super.entityInside(state, level, pos, entity);
-
-        if (level.isClientSide()) {
-            return;
-        }
-        if (entity instanceof LivingEntity living) {
-            // 流动出来的那部分既不排调度刻、也不在"源头半径"的登记里，所以泡在里面这件事仍要在这里兜住。
-            // 与区域效果重叠时，FrostbiteLevels 的间隔守卫会保证每秒只加一层
-            ColdEffects.chill(living, FrostbiteLevels.UNLIMITED);
-        }
     }
 
     /** 只有源头方块才配当扩散中心；流动出来的每一格都排调度刻会让速率随面积爆炸。 */
