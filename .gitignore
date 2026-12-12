@@ -29,3 +29,8 @@ forge*changelog.txt
 
 # bash 崩溃时留下的转储（Windows 上偶发，不该入库）
 *.stackdump
+
+# 本地开发目录（不进版本库）
+run-data/
+logs/
+.vscode/
